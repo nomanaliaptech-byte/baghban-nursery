@@ -88,12 +88,21 @@ const CartCtx = createContext(null);
 const useCart = () => useContext(CartCtx);
 function CartProvider({ children }) {
   const [cart, setCart] = useState(() => { try { return JSON.parse(localStorage.getItem("baghban-cart")) || {}; } catch { return {}; } });
+  const [toast, setToast] = useState("");
   useEffect(() => { try { localStorage.setItem("baghban-cart", JSON.stringify(cart)); } catch { /* ignore */ } }, [cart]);
-  const setQty = (name, qty) => setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[name]; else n[name] = qty; return n; });
+  const setQty = (name, qty) => {
+    if (qty > (cart[name] || 0)) { setToast(`${name} added to cart`); clearTimeout(window.__bt); window.__bt = setTimeout(() => setToast(""), 1800); }
+    setCart((c) => { const n = { ...c }; if (qty <= 0) delete n[name]; else n[name] = qty; return n; });
+  };
   const items = P.filter((p) => cart[p[0]]).map((p) => ({ p, qty: cart[p[0]] }));
-  const count = items.reduce((s, i) => s + i.qty, 0);
-  const total = items.reduce((s, i) => s + i.qty * i.p[2], 0);
-  return <CartCtx.Provider value={{ cart, setQty, items, count, total, clear: () => setCart({}) }}>{children}</CartCtx.Provider>;
+  const count = items.reduce((a, i) => a + i.qty, 0);
+  const total = items.reduce((a, i) => a + i.qty * i.p[2], 0);
+  return (
+    <CartCtx.Provider value={{ cart, setQty, items, count, total, clear: () => setCart({}) }}>
+      {children}
+      <div className={"toast" + (toast ? " show" : "")} role="status">{toast}</div>
+    </CartCtx.Provider>
+  );
 }
 
 function Stepper({ name }) {
@@ -109,6 +118,49 @@ function Stepper({ name }) {
 }
 
 /* ============ HELPERS ============ */
+const hue = (t) => [...t].reduce((a, c) => a + c.charCodeAt(0), 0);
+const BG = [["#eef3e6", "#cfdcc0"], ["#f6efe0", "#e6d7b6"], ["#e6efec", "#c4d8d0"], ["#f1e9e6", "#dfcbc3"]];
+
+function Fan({ angles, len, color, w = 12, y = 105 }) {
+  return angles.map((a, i) => (
+    <g key={i} transform={`rotate(${a} 100 ${y})`}>
+      <path d={`M100 ${y} C${100 - w} ${y - len * 0.45} ${100 - w * 0.6} ${y - len * 0.85} 100 ${y - len} C${100 + w * 0.6} ${y - len * 0.85} ${100 + w} ${y - len * 0.45} 100 ${y}Z`} fill={color} opacity={i % 2 ? 0.85 : 1} />
+    </g>
+  ));
+}
+
+/* Product ki illustrated tasveer. Asli photo lagani ho to public/images/products/<naam>.jpg rakhein */
+function Art({ p }) {
+  const h = hue(p[0]), sub = p[4];
+  const [c1, c2] = BG[h % 4];
+  const g = ["#2f6b3f", "#3f7d4e", "#1f5a38", "#557f45"][h % 4];
+  const pc = ["#f1ece1", "#24352c", "#c8a24a", "#e3d9c6"][(h >> 1) % 4];
+  const bloom = ["#d9576b", "#f2b8c6", "#e9b32e", "#fff"][h % 4];
+  const Pot = <g><path d="M74 104h52l-7 34H81z" fill={pc} /><rect x="70" y="99" width="60" height="9" rx="3" fill={pc} stroke="#0002" /></g>;
+  let body;
+  if (sub === "indoor" || sub === "herbs") body = <><g className="sway"><Fan angles={[-48, -24, 0, 24, 48]} len={66} color={g} /></g>{Pot}</>;
+  else if (sub === "palms") body = <><g className="sway"><Fan angles={[-75, -45, -15, 15, 45, 75]} len={86} color={g} w={7} /></g>{Pot}</>;
+  else if (sub === "succulents") body = <><g className="sway"><Fan angles={[-42, -21, 0, 21, 42]} len={46} color={g} w={9} /></g>{Pot}</>;
+  else if (sub === "outdoor" || sub === "fruit") body = (
+    <g className="sway"><rect x="96" y="70" width="8" height="42" fill="#6b4a2b" /><circle cx="100" cy="52" r="30" fill={g} /><circle cx="78" cy="68" r="20" fill={g} opacity=".9" /><circle cx="122" cy="68" r="20" fill={g} opacity=".9" />
+      {sub === "fruit" && [[88, 50], [114, 58], [100, 72], [80, 72], [122, 74]].map((c, i) => <circle key={i} cx={c[0]} cy={c[1]} r="5" fill={i % 2 ? "#e9b32e" : "#c0392b"} />)}</g>
+  );
+  else if (sub === "flowering") body = <><g className="sway"><Fan angles={[-40, -15, 15, 40]} len={52} color={g} />{[[76, 52], [124, 46], [100, 30]].map((c, i) => <g key={i}><circle cx={c[0]} cy={c[1]} r="12" fill={bloom} /><circle cx={c[0]} cy={c[1]} r="4" fill="#e9b32e" /></g>)}</g>{Pot}</>;
+  else if (sub === "pots") body = <><g className="sway"><Fan angles={[-30, 0, 30]} len={30} color={g} y={96} /></g><g transform="translate(100 120) scale(1.35) translate(-100 -120)">{Pot}</g></>;
+  else if (sub === "soil") body = <g><rect x="66" y="40" width="68" height="88" rx="6" fill="#5b4330" /><circle cx="100" cy="84" r="20" fill="#f1ece1" /><path d="M100 94c-8-8-6-18 0-24 6 6 8 16 0 24z" fill={g} /></g>;
+  else if (sub === "fertilizer" || sub === "pesticides") body = <g><rect x="78" y="62" width="44" height="64" rx="8" fill={g} /><rect x="92" y="42" width="16" height="22" fill={g} /><rect x="90" y="32" width={sub === "pesticides" ? 32 : 20} height="10" rx="2" fill="#c8a24a" /><rect x="84" y="80" width="32" height="28" rx="3" fill="#f1ece1" /></g>;
+  else if (sub === "seeds") body = <g><rect x="70" y="36" width="60" height="90" rx="3" fill="#c8a24a" /><circle cx="100" cy="82" r="20" fill="#f1ece1" /><path d="M100 92c-8-8-6-18 0-24 6 6 8 16 0 24z" fill={g} /></g>;
+  else body = <><g className="sway"><Fan angles={[-30, 0, 30]} len={40} color={g} y={78} /></g><rect x="66" y="84" width="68" height="46" fill={pc} /><rect x="62" y="74" width="76" height="14" fill={pc} stroke="#0002" /><rect x="96" y="74" width="8" height="56" fill="#c8a24a" /></>;
+  return (
+    <svg viewBox="0 0 200 150" className="art" role="img" aria-label={p[0]}>
+      <defs><linearGradient id={`bg${h % 4}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c1} /><stop offset="1" stopColor={c2} /></linearGradient></defs>
+      <rect width="200" height="150" fill={`url(#bg${h % 4})`} />
+      <ellipse cx="100" cy="140" rx="46" ry="5" fill="#0001" />
+      {body}
+    </svg>
+  );
+}
+
 function Reveal({ children }) {
   const ref = useRef(null);
   const [on, setOn] = useState(false);
@@ -120,15 +172,46 @@ function Reveal({ children }) {
   return <div ref={ref} className={"reveal" + (on ? " in" : "")}>{children}</div>;
 }
 
+function Count({ to, suffix = "" }) {
+  const ref = useRef(null);
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const o = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      o.disconnect();
+      const t0 = performance.now();
+      const tick = (t) => { const k = Math.min((t - t0) / 1600, 1); setV(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+    o.observe(ref.current);
+    return () => o.disconnect();
+  }, [to]);
+  return <span ref={ref}>{v.toLocaleString()}{suffix}</span>;
+}
+
+function Thumb({ p }) {
+  const [bad, setBad] = useState(false);
+  const slug = p[0].toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  return (
+    <div className="thumb">
+      {bad ? <Art p={p} /> : <img src={`/images/products/${slug}.jpg`} alt={p[0]} loading="lazy" onError={() => setBad(true)} />}
+    </div>
+  );
+}
+
 function Card({ p }) {
   const { cart, setQty } = useCart();
+  const h = hue(p[0]);
+  const tag = h % 5 === 0 ? "Best seller" : h % 7 === 0 ? "New" : "";
   return (
     <article className="card">
-      <div className="thumb">{p[5]}</div>
+      <div className="media">{tag && <span className="badge">{tag}</span>}<Thumb p={p} /></div>
       <h3>{p[0]}</h3>
       {p[1] && <small>{p[1]}</small>}
-      <b>Rs {p[2].toLocaleString()}</b>
-      {cart[p[0]] ? <Stepper name={p[0]} /> : <button className="btn sm" onClick={() => setQty(p[0], 1)}>Add to cart</button>}
+      <div className="prow">
+        <b>Rs {p[2].toLocaleString()}</b>
+        {cart[p[0]] ? <Stepper name={p[0]} /> : <button className="add" onClick={() => setQty(p[0], 1)} aria-label={`Add ${p[0]} to cart`}>+ Add</button>}
+      </div>
     </article>
   );
 }
@@ -146,18 +229,25 @@ function PageHead({ title, text, crumbs }) {
 }
 
 /* ============ HEADER + SLIDER ============ */
+const EYE = ["New season arrivals", "Garden favourites", "The landscaping studio", "The gift edit"];
+
 function Header() {
   const [open, setOpen] = useState(false);
   const [mega, setMega] = useState(null);
+  const [sc, setSc] = useState(false);
   const { pathname } = useLocation();
   const { count } = useCart();
   useEffect(() => { setOpen(false); setMega(null); window.scrollTo(0, 0); }, [pathname]);
+  useEffect(() => { const f = () => setSc(window.scrollY > 40); f(); window.addEventListener("scroll", f); return () => window.removeEventListener("scroll", f); }, []);
   return (
-    <header className="header">
+    <header className={"header" + (sc ? " sc" : "")}>
       <div className="topbar">Free delivery across Pakistan · Cash on delivery · WhatsApp {PHONE}</div>
       <div className="bar wrap">
         <Link to="/" className="logo">Baghban <span>Nursery</span></Link>
-        <Link to="/cart" className="cartbtn" aria-label="Cart">🛒{count > 0 && <i>{count}</i>}</Link>
+        <Link to="/cart" className="cartbtn" aria-label="Cart">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M5 8h14l-1.2 11H6.2z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
+          {count > 0 && <i>{count}</i>}
+        </Link>
         <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu">{open ? "✕" : "☰"}</button>
         <nav className={"menu" + (open ? " open" : "")}>
           {NAV.map((n) => (
@@ -180,34 +270,55 @@ function Header() {
 function Slider() {
   const [i, setI] = useState(0);
   const go = (d) => setI((x) => (x + d + SLIDES.length) % SLIDES.length);
-  useEffect(() => { const t = setInterval(() => go(1), 6000); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => go(1), 6500); return () => clearInterval(t); }, []);
   return (
     <section className="slider">
       {SLIDES.map((s, n) => (
-        <div key={n} className={"slide" + (n === i ? " active" : "")} style={{ backgroundImage: `url(/images/slide${n + 1}.jpg), ${s[4]}` }}>
+        <div key={n} className={"slide" + (n === i ? " active" : "")}>
+          <div className="bg" style={{ backgroundImage: `url(/images/slide${n + 1}.jpg), ${s[4]}` }} />
           <div className="shade" />
-          <div className="caption wrap"><h1>{s[0]}</h1><p>{s[1]}</p><Link className="btn" to={s[2]}>{s[3]}</Link></div>
+          <svg className="heroart" viewBox="0 0 400 300" aria-hidden="true">
+            <g className="sway" opacity=".22" transform="translate(230 0)"><Fan angles={[-62, -36, -10, 16, 42, 66]} len={250} color="#fff" w={34} y={300} /></g>
+            <g className="sway slow" opacity=".3" transform="translate(120 20)"><Fan angles={[-50, -25, 0, 25, 50]} len={190} color="#e9b32e" w={26} y={300} /></g>
+          </svg>
+          <div className="caption wrap">
+            <span className="eyebrow">{EYE[n]}</span>
+            <h1>{s[0]}</h1>
+            <p>{s[1]}</p>
+            <div className="ctas"><Link className="btn gold" to={s[2]}>{s[3]}</Link><a className="btn ghost light" href={wa("Hi Baghban Nursery, ")} target="_blank" rel="noreferrer">Chat with us</a></div>
+          </div>
         </div>
       ))}
       <button className="arrow l" onClick={() => go(-1)} aria-label="Previous">‹</button>
       <button className="arrow r" onClick={() => go(1)} aria-label="Next">›</button>
       <div className="dots">{SLIDES.map((_, n) => <button key={n} className={n === i ? "on" : ""} onClick={() => setI(n)} aria-label={`Slide ${n + 1}`} />)}</div>
+      <div className="progress"><i key={i} /></div>
     </section>
   );
 }
 
+function ToTop() {
+  const [on, setOn] = useState(false);
+  useEffect(() => { const f = () => setOn(window.scrollY > 600); window.addEventListener("scroll", f); return () => window.removeEventListener("scroll", f); }, []);
+  return <button className={"totop" + (on ? " show" : "")} onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to top">↑</button>;
+}
+
 /* ============ PAGES ============ */
 function Home() {
-  const tiles = NAV.slice(0, 4).flatMap((n) => n.kids.map(([l, s]) => [l, `${n.path}/${s}`, P.find((p) => p[3] === n.path.slice(1) && p[4] === s)?.[5] || "🌱"])).slice(0, 12);
+  const tiles = NAV.slice(0, 4).flatMap((n) => n.kids.map(([l, s]) => [l, `${n.path}/${s}`, P.find((p) => p[3] === n.path.slice(1) && p[4] === s) || P[0]])).slice(0, 12);
   return (
     <>
       <Slider />
       <div className="trust wrap">
         {[["🚚", "Free delivery", "Across Pakistan"], ["💵", "Cash on delivery", "Or pay online"], ["🌿", "Arrives healthy", "Photo within 24 hours, we replace it"], ["💬", "Expert advice", "On WhatsApp every day"]].map((t) => <div key={t[1]}><span>{t[0]}</span><b>{t[1]}</b><small>{t[2]}</small></div>)}
       </div>
+      {/* NOTE: ye numbers namoona hain, apne asli numbers likhein */}
+      <section className="stats"><div className="wrap">
+        {[[250, "+", "Plants & products"], [2000, "+", "Happy customers"], [15, "+", "Cities delivered"]].map((x) => <div key={x[2]}><b><Count to={x[0]} suffix={x[1]} /></b><span>{x[2]}</span></div>)}
+      </div></section>
       <section className="wrap sec"><Reveal>
         <h2>Shop by category</h2>
-        <div className="tiles">{tiles.map((t) => <Link key={t[1]} to={t[1]} className="tile"><span>{t[2]}</span>{t[0]}</Link>)}</div>
+        <div className="tiles">{tiles.map((t) => <Link key={t[1]} to={t[1]} className="tile"><div className="tcirc"><Art p={t[2]} /></div>{t[0]}</Link>)}</div>
       </Reveal></section>
       <section className="wrap sec"><Reveal>
         <h2>Most loved right now</h2>
@@ -216,7 +327,7 @@ function Home() {
       </Reveal></section>
       <section className="band"><Reveal><div className="wrap split">
         <div><h2>Not sure which plant to get?</h2><p>Tell us where the plant will live and how much light it gets. You get a short list that will actually survive there.</p><Link className="btn gold" to="/finder">Find my plant</Link></div>
-        <div className="big">🪴</div>
+        <div className="big"><Art p={P[2]} /></div>
       </div></Reveal></section>
       <section className="wrap sec"><Reveal>
         <h2>Landscaping by our own team</h2>
@@ -386,7 +497,7 @@ function Cart() {
             <div>
               {items.map(({ p, qty }) => (
                 <div className="line" key={p[0]}>
-                  <div className="lthumb">{p[5]}</div>
+                  <div className="lthumb"><Art p={p} /></div>
                   <div className="linfo"><b>{p[0]}</b><small>Rs {p[2].toLocaleString()} each</small></div>
                   <Stepper name={p[0]} />
                   <b className="ltotal">Rs {(p[2] * qty).toLocaleString()}</b>
@@ -457,6 +568,7 @@ export default function App() {
         </Routes>
       </main>
       <Footer />
+      <ToTop />
       <a className="float" href={wa("Hi Baghban Nursery, ")} target="_blank" rel="noreferrer" aria-label="WhatsApp">💬</a>
       </CartProvider>
     </BrowserRouter>
