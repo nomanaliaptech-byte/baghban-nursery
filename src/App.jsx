@@ -211,7 +211,7 @@ function Header() {
     <header className={"header" + (sc ? " sc" : "")}>
       <div className="topbar">Free delivery across Pakistan · Cash on delivery · WhatsApp {PHONE}</div>
       <div className="bar wrap">
-        <Link to="/" className="logo">Baghban <span>Nursery</span></Link>
+        <Link to="/" className="logo" aria-label="Baghban Nursery home"><img src="/images/logo.png" alt="Baghban Nursery" /></Link>
         <Link to="/cart" className="cartbtn" aria-label="Cart">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M5 8h14l-1.2 11H6.2z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></svg>
           {count > 0 && <i>{count}</i>}
@@ -509,7 +509,7 @@ function NotFound() {
 function Footer() {
   return (
     <footer className="footer"><div className="wrap fgrid">
-      <div><div className="logo">Baghban <span>Nursery</span></div><p>Healthy plants and gardens, delivered across Pakistan.</p></div>
+      <div><div className="logo"><img src="/images/logo.png" alt="Baghban Nursery" /></div><p>Healthy plants and gardens, delivered across Pakistan.</p></div>
       {NAV.slice(0, 4).map((n) => <div key={n.path}><b>{n.label}</b>{n.kids.map(([l, s]) => <Link key={s} to={`${n.path}/${s}`}>{l}</Link>)}</div>)}
       <div><b>Company</b><Link to="/about">About</Link><Link to="/contact">Contact</Link><Link to="/finder">Plant Finder</Link></div>
     </div><p className="copy">© {new Date().getFullYear()} Baghban Nursery</p></footer>
