@@ -6,10 +6,10 @@ import "./App.css";
 const PHONE = "0300-1234567";
 const WA = "923001234567"; // 92 + number (bina 0 ke)
 const BANK = { bank: "Bank Al Habib", title: "Noman Ali Zafar", number: "117600950055420" };
-/* Temporary stock photos (Flickr CC). Apni photo public/images/products/<naam>.jpg mein rakhein to wahi lagegi */
-const STOCK = { indoor: "houseplant", outdoor: "garden", fruit: "orchard", flowering: "rose", palms: "palm", succulents: "succulent", herbs: "herbs", pots: "flowerpot", soil: "gardening", fertilizer: "gardening", pesticides: "greenhouse", seeds: "seedling", sets: "houseplant", "under-2500": "houseplant", corporate: "houseplant" };
-const stock = (sub, w, h, n = 1) => `https://loremflickr.com/${w}/${h}/${STOCK[sub] || "garden"}?lock=${n}`;
-const SLIDEKW = ["houseplant", "garden", "gardener", "flowers"];
+/* Photos: pehle product ki apni photo, phir category ki photo, phir naram placeholder.
+   Product:  public/images/products/<naam>.jpg   (jaise snake-plant.jpg)
+   Category: public/images/categories/<sub>.jpg  (jaise indoor.jpg, outdoor.jpg ...) */
+const catImg = (sub) => `/images/categories/${sub}.jpg`;
 const wa = (t) => `https://wa.me/${WA}?text=${encodeURIComponent(t)}`;
 
 /* ============ NAVIGATION (menu + sub pages yahin se bante hain) ============ */
@@ -81,10 +81,10 @@ const FAQ = [
   ["Do you do landscaping outside Karachi?", "Send us your city and area on WhatsApp and we will tell you if we can visit."],
 ];
 const SLIDES = [
-  ["Bring nature home", "Healthy indoor plants, delivered to your door.", "/plants/indoor", "Shop indoor plants", "linear-gradient(120deg,#12261d,#3f7d4e)"],
-  ["Build your dream garden", "Outdoor, fruit and flowering plants for every season.", "/plants/outdoor", "Shop outdoor plants", "linear-gradient(120deg,#23401f,#9bb35a)"],
-  ["Landscaping, done right", "Lawns, rooftops and full gardens by our own team.", "/landscaping", "Get a free quote", "linear-gradient(120deg,#12261d,#6f9a7a)"],
-  ["Gifts that keep growing", "Plant sets for every occasion, wrapped and ready.", "/gifts", "Explore gifts", "linear-gradient(120deg,#5a3a1b,#e9b32e)"],
+  ["Bring nature home", "Healthy indoor plants, delivered to your door.", "/plants/indoor", "Shop indoor plants", "linear-gradient(120deg,#244a36,#5d8f6a)"],
+  ["Build your dream garden", "Outdoor, fruit and flowering plants for every season.", "/plants/outdoor", "Shop outdoor plants", "linear-gradient(120deg,#2d5a3d,#8fae6a)"],
+  ["Landscaping, done right", "Lawns, rooftops and full gardens by our own team.", "/landscaping", "Get a free quote", "linear-gradient(120deg,#244a36,#7fa88a)"],
+  ["Gifts that keep growing", "Plant sets for every occasion, wrapped and ready.", "/gifts", "Explore gifts", "linear-gradient(120deg,#5b4a2a,#c9a24d)"],
 ];
 
 /* ============ CART (cart ka saara logic yahan hai) ============ */
@@ -165,7 +165,7 @@ function Thumb({ p }) {
   const slug = p[0].toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const cat = NAV.flatMap((n) => n.kids || []).find((k) => k[1] === p[4])?.[0] || "";
   if (stage > 1) return <div className="thumb"><div className="ph"><small>{cat}</small><b>{p[0]}</b></div></div>;
-  const src = stage === 0 ? `/images/products/${slug}.jpg` : stock(p[4], 600, 660, hue(p[0]));
+  const src = stage === 0 ? `/images/products/${slug}.jpg` : catImg(p[4]);
   return <div className="thumb"><img key={stage} src={src} alt={p[0]} loading="lazy" onError={() => setStage(stage + 1)} /></div>;
 }
 
@@ -245,7 +245,7 @@ function Slider() {
     <section className="slider">
       {SLIDES.map((s, n) => (
         <div key={n} className={"slide" + (n === i ? " active" : "")}>
-          <div className="bg" style={{ backgroundImage: `url(/images/slide${n + 1}.jpg), url(https://loremflickr.com/1600/900/${SLIDEKW[n]}?lock=${n + 3}), ${s[4]}` }} />
+          <div className="bg" style={{ backgroundImage: `url(/images/slide${n + 1}.jpg), ${s[4]}` }} />
           <div className="shade" />
           <svg className="heroart" viewBox="0 0 400 300" aria-hidden="true">
             <g className="sway" opacity=".22" transform="translate(230 0)"><Fan angles={[-62, -36, -10, 16, 42, 66]} len={250} color="#fff" w={34} y={300} /></g>
@@ -288,7 +288,7 @@ function Home() {
       </div></section>
       <section className="wrap sec"><Reveal>
         <h2>Shop by category</h2>
-        <div className="tiles">{tiles.map((t, n) => <Link key={t[1]} to={t[1]} className="tile"><img src={stock(t[1].split("/")[2], 520, 400, n + 20)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} /><span>{t[0]}</span></Link>)}</div>
+        <div className="tiles">{tiles.map((t, n) => <Link key={t[1]} to={t[1]} className="tile"><img src={catImg(t[1].split("/")[2])} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} /><span>{t[0]}</span></Link>)}</div>
       </Reveal></section>
       <section className="wrap sec"><Reveal>
         <h2>Most loved right now</h2>
