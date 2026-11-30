@@ -119,7 +119,6 @@ function Stepper({ name }) {
 
 /* ============ HELPERS ============ */
 const hue = (t) => [...t].reduce((a, c) => a + c.charCodeAt(0), 0);
-const BG = [["#eef3e6", "#cfdcc0"], ["#f6efe0", "#e6d7b6"], ["#e6efec", "#c4d8d0"], ["#f1e9e6", "#dfcbc3"]];
 
 function Fan({ angles, len, color, w = 12, y = 105 }) {
   return angles.map((a, i) => (
@@ -127,38 +126,6 @@ function Fan({ angles, len, color, w = 12, y = 105 }) {
       <path d={`M100 ${y} C${100 - w} ${y - len * 0.45} ${100 - w * 0.6} ${y - len * 0.85} 100 ${y - len} C${100 + w * 0.6} ${y - len * 0.85} ${100 + w} ${y - len * 0.45} 100 ${y}Z`} fill={color} opacity={i % 2 ? 0.85 : 1} />
     </g>
   ));
-}
-
-/* Product ki illustrated tasveer. Asli photo lagani ho to public/images/products/<naam>.jpg rakhein */
-function Art({ p }) {
-  const h = hue(p[0]), sub = p[4];
-  const [c1, c2] = BG[h % 4];
-  const g = ["#2f6b3f", "#3f7d4e", "#1f5a38", "#557f45"][h % 4];
-  const pc = ["#f1ece1", "#24352c", "#c8a24a", "#e3d9c6"][(h >> 1) % 4];
-  const bloom = ["#d9576b", "#f2b8c6", "#e9b32e", "#fff"][h % 4];
-  const Pot = <g><path d="M74 104h52l-7 34H81z" fill={pc} /><rect x="70" y="99" width="60" height="9" rx="3" fill={pc} stroke="#0002" /></g>;
-  let body;
-  if (sub === "indoor" || sub === "herbs") body = <><g className="sway"><Fan angles={[-48, -24, 0, 24, 48]} len={66} color={g} /></g>{Pot}</>;
-  else if (sub === "palms") body = <><g className="sway"><Fan angles={[-75, -45, -15, 15, 45, 75]} len={86} color={g} w={7} /></g>{Pot}</>;
-  else if (sub === "succulents") body = <><g className="sway"><Fan angles={[-42, -21, 0, 21, 42]} len={46} color={g} w={9} /></g>{Pot}</>;
-  else if (sub === "outdoor" || sub === "fruit") body = (
-    <g className="sway"><rect x="96" y="70" width="8" height="42" fill="#6b4a2b" /><circle cx="100" cy="52" r="30" fill={g} /><circle cx="78" cy="68" r="20" fill={g} opacity=".9" /><circle cx="122" cy="68" r="20" fill={g} opacity=".9" />
-      {sub === "fruit" && [[88, 50], [114, 58], [100, 72], [80, 72], [122, 74]].map((c, i) => <circle key={i} cx={c[0]} cy={c[1]} r="5" fill={i % 2 ? "#e9b32e" : "#c0392b"} />)}</g>
-  );
-  else if (sub === "flowering") body = <><g className="sway"><Fan angles={[-40, -15, 15, 40]} len={52} color={g} />{[[76, 52], [124, 46], [100, 30]].map((c, i) => <g key={i}><circle cx={c[0]} cy={c[1]} r="12" fill={bloom} /><circle cx={c[0]} cy={c[1]} r="4" fill="#e9b32e" /></g>)}</g>{Pot}</>;
-  else if (sub === "pots") body = <><g className="sway"><Fan angles={[-30, 0, 30]} len={30} color={g} y={96} /></g><g transform="translate(100 120) scale(1.35) translate(-100 -120)">{Pot}</g></>;
-  else if (sub === "soil") body = <g><rect x="66" y="40" width="68" height="88" rx="6" fill="#5b4330" /><circle cx="100" cy="84" r="20" fill="#f1ece1" /><path d="M100 94c-8-8-6-18 0-24 6 6 8 16 0 24z" fill={g} /></g>;
-  else if (sub === "fertilizer" || sub === "pesticides") body = <g><rect x="78" y="62" width="44" height="64" rx="8" fill={g} /><rect x="92" y="42" width="16" height="22" fill={g} /><rect x="90" y="32" width={sub === "pesticides" ? 32 : 20} height="10" rx="2" fill="#c8a24a" /><rect x="84" y="80" width="32" height="28" rx="3" fill="#f1ece1" /></g>;
-  else if (sub === "seeds") body = <g><rect x="70" y="36" width="60" height="90" rx="3" fill="#c8a24a" /><circle cx="100" cy="82" r="20" fill="#f1ece1" /><path d="M100 92c-8-8-6-18 0-24 6 6 8 16 0 24z" fill={g} /></g>;
-  else body = <><g className="sway"><Fan angles={[-30, 0, 30]} len={40} color={g} y={78} /></g><rect x="66" y="84" width="68" height="46" fill={pc} /><rect x="62" y="74" width="76" height="14" fill={pc} stroke="#0002" /><rect x="96" y="74" width="8" height="56" fill="#c8a24a" /></>;
-  return (
-    <svg viewBox="0 0 200 150" className="art" role="img" aria-label={p[0]}>
-      <defs><linearGradient id={`bg${h % 4}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c1} /><stop offset="1" stopColor={c2} /></linearGradient></defs>
-      <rect width="200" height="150" fill={`url(#bg${h % 4})`} />
-      <ellipse cx="100" cy="140" rx="46" ry="5" fill="#0001" />
-      {body}
-    </svg>
-  );
 }
 
 function Reveal({ children }) {
@@ -192,9 +159,10 @@ function Count({ to, suffix = "" }) {
 function Thumb({ p }) {
   const [bad, setBad] = useState(false);
   const slug = p[0].toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const cat = NAV.flatMap((n) => n.kids || []).find((k) => k[1] === p[4])?.[0] || "";
   return (
     <div className="thumb">
-      {bad ? <Art p={p} /> : <img src={`/images/products/${slug}.jpg`} alt={p[0]} loading="lazy" onError={() => setBad(true)} />}
+      {bad ? <div className="ph"><small>{cat}</small><b>{p[0]}</b></div> : <img src={`/images/products/${slug}.jpg`} alt={p[0]} loading="lazy" onError={() => setBad(true)} />}
     </div>
   );
 }
@@ -318,7 +286,7 @@ function Home() {
       </div></section>
       <section className="wrap sec"><Reveal>
         <h2>Shop by category</h2>
-        <div className="tiles">{tiles.map((t) => <Link key={t[1]} to={t[1]} className="tile"><div className="tcirc"><Art p={t[2]} /></div>{t[0]}</Link>)}</div>
+        <div className="tiles">{tiles.map((t, n) => <Link key={t[1]} to={t[1]} className="tile"><small>{String(n + 1).padStart(2, "0")}</small><span>{t[0]}</span><i>→</i></Link>)}</div>
       </Reveal></section>
       <section className="wrap sec"><Reveal>
         <h2>Most loved right now</h2>
@@ -327,7 +295,7 @@ function Home() {
       </Reveal></section>
       <section className="band"><Reveal><div className="wrap split">
         <div><h2>Not sure which plant to get?</h2><p>Tell us where the plant will live and how much light it gets. You get a short list that will actually survive there.</p><Link className="btn gold" to="/finder">Find my plant</Link></div>
-        <div className="big"><Art p={P[2]} /></div>
+        <div className="big"><span>Find<br />your<br />plant</span></div>
       </div></Reveal></section>
       <section className="wrap sec"><Reveal>
         <h2>Landscaping by our own team</h2>
@@ -497,7 +465,7 @@ function Cart() {
             <div>
               {items.map(({ p, qty }) => (
                 <div className="line" key={p[0]}>
-                  <div className="lthumb"><Art p={p} /></div>
+                  <div className="lthumb">{p[0][0]}</div>
                   <div className="linfo"><b>{p[0]}</b><small>Rs {p[2].toLocaleString()} each</small></div>
                   <Stepper name={p[0]} />
                   <b className="ltotal">Rs {(p[2] * qty).toLocaleString()}</b>
