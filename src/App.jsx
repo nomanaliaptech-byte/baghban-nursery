@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, createContext, useContext } from "react";
-import { BrowserRouter, Routes, Route, Link, NavLink, useParams, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, NavLink, useParams, useLocation, useSearchParams } from "react-router-dom";
 import "./App.css";
 
 /* ============ SETTINGS (yahan apni info badlein) ============ */
@@ -274,8 +274,15 @@ function ToTop() {
 }
 
 /* ============ PAGES ============ */
+const DEPTS = [
+  ["plants", "Plants", "Indoor, outdoor, fruit and flowering plants, grown and checked by us.", "/plants", "d1"],
+  ["care", "Pots & Care", "Pots, soil, fertilizer and everything that keeps plants healthy.", "/care", "d2"],
+  ["gifts", "Gifts & Sets", "Wrapped plant sets for birthdays, weddings and offices.", "/gifts", "d3"],
+  ["landscaping", "Landscaping", "Lawns, rooftops and complete gardens, designed and planted by our own team.", "/landscaping", "d4"],
+];
+const NEEDS = [["Low light", "Bedrooms & offices", "/plants?light=low"], ["Bright & sunny", "Balconies & gardens", "/plants?light=bright"], ["Flowering", "Colour all year", "/plants/flowering"], ["Fruit trees", "Grow your own", "/plants/fruit"], ["Gift sets", "Ready to give", "/gifts"]];
+
 function Home() {
-  const tiles = NAV.slice(0, 4).flatMap((n) => n.kids.map(([l, s]) => [l, `${n.path}/${s}`, P.find((p) => p[3] === n.path.slice(1) && p[4] === s) || P[0]])).slice(0, 12);
   return (
     <>
       <Slider />
@@ -287,8 +294,24 @@ function Home() {
         {[[250, "+", "Plants & products"], [2000, "+", "Happy customers"], [15, "+", "Cities delivered"]].map((x) => <div key={x[2]}><b><Count to={x[0]} suffix={x[1]} /></b><span>{x[2]}</span></div>)}
       </div></section>
       <section className="wrap sec"><Reveal>
-        <h2>Shop by category</h2>
-        <div className="tiles">{tiles.map((t, n) => <Link key={t[1]} to={t[1]} className="tile"><img src={catImg(t[1].split("/")[2])} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} /><span>{t[0]}</span></Link>)}</div>
+        <h2>Find what you need</h2>
+        <div className="bento">
+          {DEPTS.map((d) => {
+            const n = NAV.find((x) => x.path === d[3]);
+            return (
+              <div key={d[0]} className={"dept " + d[4]}>
+                <img src={`/images/categories/${d[0]}.jpg`} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                <div className="dbody">
+                  <h3>{d[1]}</h3>
+                  <p>{d[2]}</p>
+                  <div className="dpills">{n.kids.slice(0, 7).map(([l, k]) => <Link key={k} to={`${n.path}/${k}`}>{l}</Link>)}</div>
+                  <Link className="dmore" to={d[3]}>Shop all →</Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="needs">{NEEDS.map((x) => <Link key={x[0]} to={x[2]} className="need"><b>{x[0]}</b><small>{x[1]}</small></Link>)}</div>
       </Reveal></section>
       <section className="wrap sec"><Reveal>
         <h2>Most loved right now</h2>
@@ -324,10 +347,10 @@ function Home() {
   );
 }
 
-function Listing({ section, sub }) {
+function Listing({ section, sub, light }) {
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("");
-  let items = P.filter((p) => p[3] === section && (!sub || p[4] === sub) && p[0].toLowerCase().includes(q.toLowerCase()));
+  let items = P.filter((p) => p[3] === section && (!sub || p[4] === sub) && (!light || p[6] === light) && p[0].toLowerCase().includes(q.toLowerCase()));
   if (sort) items = [...items].sort((a, b) => (sort === "low" ? a[2] - b[2] : b[2] - a[2]));
   return (
     <>
@@ -342,15 +365,17 @@ function Listing({ section, sub }) {
 
 function Section() {
   const { section, sub } = useParams();
+  const [sp] = useSearchParams();
+  const light = sp.get("light");
   const n = NAV.find((x) => x.path === "/" + section);
   const k = sub && n?.kids?.find((x) => x[1] === sub);
   if (!n || !n.kids || (sub && !k)) return <NotFound />;
   return (
     <>
-      <PageHead title={k ? k[0] : n.label} crumbs={[["Home", "/"], [n.label, k ? n.path : null], ...(k ? [[k[0]]] : [])]} />
+      <PageHead title={light ? (light === "low" ? "Low-light plants" : "Bright & sunny plants") : k ? k[0] : n.label} crumbs={[["Home", "/"], [n.label, k ? n.path : null], ...(k ? [[k[0]]] : [])]} />
       <div className="wrap sec">
         <div className="chips">{n.kids.map(([l, s]) => <NavLink key={s} to={`${n.path}/${s}`}>{l}</NavLink>)}</div>
-        <Listing section={section} sub={sub} />
+        <Listing section={section} sub={sub} light={light} />
       </div>
     </>
   );
