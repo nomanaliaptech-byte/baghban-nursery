@@ -253,3 +253,19 @@ summary { cursor: pointer; font: 600 1.25rem "Cormorant Garamond", serif; color:
 .need small { color: var(--mute); }
 .need:hover { border-color: var(--gold); transform: translateY(-4px); box-shadow: var(--shadow); }
 @media (max-width: 900px) { .bento { grid-template-columns: 1fr; } .d1 { grid-row: auto; min-height: 380px; } .dbody { padding: 24px; } }
+
+/* faded leaves inside department panels */
+.deptart { position: absolute; z-index: 1; right: 0; bottom: 0; top: 0; height: 100%; width: 58%; pointer-events: none; }
+.d1 .deptart { left: 0; right: 0; width: 100%; top: 0; bottom: auto; height: 62%; }
+.d4 .deptart { width: 48%; }
+.d2 .deptart, .d3 .deptart { opacity: .8; }
+
+/* stats numbers: bade, saaf, aur lining digits */
+.stats b { font-size: clamp(3.4rem, 9vw, 5.8rem); font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; color: var(--goldlt); line-height: 1; margin-bottom: 10px; text-shadow: 0 2px 18px rgba(0, 0, 0, .25); }
+.stats b span { font: inherit; letter-spacing: normal; text-transform: none; color: inherit; }
+.stats .wrap > div > span { display: block; font-size: .9rem; letter-spacing: .2em; color: #e6efe2; }
+
+/* photo na ho to: box ke shade ke andar tonal tasveer */
+.ph { padding: 24px 18px 20px; gap: 4px; justify-content: space-between; }
+.phart { flex: 1; min-height: 0; width: 78%; margin-top: 6px; }
+.ph small { letter-spacing: .22em; }

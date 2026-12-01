@@ -160,11 +160,25 @@ function Count({ to, suffix = "" }) {
   return <span ref={ref}>{v.toLocaleString()}{suffix}</span>;
 }
 
+/* Photo na ho to box ke shade ke mutabiq halki (tonal) tasveer */
+function PhArt({ sub }) {
+  const leaf = "#6f9a7c", pot = "#8fb09a", pale = "#f3f6ea";
+  const Pot = <g fill={pot}><path d="M74 104h52l-7 34H81z" /><rect x="70" y="99" width="60" height="9" rx="3" /></g>;
+  let body;
+  if (sub === "outdoor" || sub === "fruit") body = <g className="sway"><rect x="96" y="70" width="8" height="42" fill={pot} /><circle cx="100" cy="52" r="30" fill={leaf} /><circle cx="78" cy="68" r="20" fill={leaf} opacity=".85" /><circle cx="122" cy="68" r="20" fill={leaf} opacity=".85" /></g>;
+  else if (sub === "palms") body = <><g className="sway"><Fan angles={[-75, -45, -15, 15, 45, 75]} len={86} color={leaf} w={7} /></g>{Pot}</>;
+  else if (["soil", "fertilizer", "pesticides", "seeds"].includes(sub)) body = <g><rect x="72" y="40" width="56" height="88" rx="10" fill={pot} /><circle cx="100" cy="84" r="18" fill={pale} opacity=".75" /><path d="M100 94c-8-8-6-18 0-24 6 6 8 16 0 24z" fill={leaf} /></g>;
+  else if (["sets", "under-2500", "corporate"].includes(sub)) body = <><g className="sway"><Fan angles={[-30, 0, 30]} len={40} color={leaf} y={78} /></g><g fill={pot}><rect x="66" y="84" width="68" height="46" rx="4" /><rect x="62" y="74" width="76" height="14" rx="4" /></g><rect x="96" y="74" width="8" height="56" fill={pale} opacity=".75" /></>;
+  else if (sub === "pots") body = <><g className="sway"><Fan angles={[-30, 0, 30]} len={30} color={leaf} y={98} /></g><g transform="translate(100 120) scale(1.35) translate(-100 -120)">{Pot}</g></>;
+  else { const sc = sub === "succulents"; body = <><g className="sway"><Fan angles={sc ? [-42, -21, 0, 21, 42] : [-48, -24, 0, 24, 48]} len={sc ? 46 : 66} w={sc ? 9 : 12} color={leaf} /></g>{Pot}</>; }
+  return <svg className="phart" viewBox="0 0 200 150" aria-hidden="true"><ellipse cx="100" cy="140" rx="46" ry="5" fill={leaf} opacity=".18" />{body}</svg>;
+}
+
 function Thumb({ p }) {
   const [stage, setStage] = useState(0);
   const slug = p[0].toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const cat = NAV.flatMap((n) => n.kids || []).find((k) => k[1] === p[4])?.[0] || "";
-  if (stage > 1) return <div className="thumb"><div className="ph"><small>{cat}</small><b>{p[0]}</b></div></div>;
+  if (stage > 1) return <div className="thumb"><div className="ph"><PhArt sub={p[4]} /><small>{cat}</small></div></div>;
   const src = stage === 0 ? `/images/products/${slug}.jpg` : catImg(p[4]);
   return <div className="thumb"><img key={stage} src={src} alt={p[0]} loading="lazy" onError={() => setStage(stage + 1)} /></div>;
 }
@@ -274,6 +288,15 @@ function ToTop() {
 }
 
 /* ============ PAGES ============ */
+function DeptArt() {
+  return (
+    <svg className="deptart" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <g transform="translate(150 0)"><g className="sway" opacity=".17"><Fan angles={[-60, -35, -10, 15, 40, 65]} len={250} color="#fff" w={34} y={300} /></g></g>
+      <g transform="translate(40 30)"><g className="sway slow" opacity=".14"><Fan angles={[-50, -25, 0, 25, 50]} len={190} color="#e6cb82" w={26} y={300} /></g></g>
+    </svg>
+  );
+}
+
 const DEPTS = [
   ["plants", "Plants", "Indoor, outdoor, fruit and flowering plants, grown and checked by us.", "/plants", "d1"],
   ["care", "Pots & Care", "Pots, soil, fertilizer and everything that keeps plants healthy.", "/care", "d2"],
@@ -301,6 +324,7 @@ function Home() {
             return (
               <div key={d[0]} className={"dept " + d[4]}>
                 <img src={`/images/categories/${d[0]}.jpg`} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+                <DeptArt />
                 <div className="dbody">
                   <h3>{d[1]}</h3>
                   <p>{d[2]}</p>
