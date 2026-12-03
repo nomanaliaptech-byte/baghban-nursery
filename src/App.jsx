@@ -18,6 +18,7 @@ const NAV = [
   { label: "Pots & Care", path: "/care", kids: [["Pots & Planters", "pots"], ["Soil & Compost", "soil"], ["Fertilizers", "fertilizer"], ["Pesticides", "pesticides"], ["Seeds & Lawn", "seeds"]] },
   { label: "Gifts & Sets", path: "/gifts", kids: [["Plant Sets", "sets"], ["Under Rs 2,500", "under-2500"], ["Corporate Gifts", "corporate"]] },
   { label: "Landscaping", path: "/landscaping", kids: [["Home Gardens", "garden"], ["Lawn Making", "lawn"], ["Rooftop & Terrace", "rooftop"], ["Office Plant Rental", "office"]] },
+  { label: "Our Work", path: "/projects" },
   { label: "Plant Finder", path: "/finder" },
 ];
 
@@ -420,6 +421,88 @@ function QuoteForm({ type }) {
   );
 }
 
+/* ====== OUR WORK ======
+   SAMPLE projects hain: apne asli projects yahan likhein.
+   id     = photo ke naam ka hissa:  public/images/projects/<id>-1.jpg, <id>-2.jpg ...
+   photos = us project ki kitni photos hain
+   type   = garden | lawn | rooftop | office                                              */
+const PROJECTS = [
+  { id: "lawn-makeover", title: "Front Lawn Makeover", type: "lawn", place: "Karachi", size: "10 marla", text: "Levelling, new soil and Bermuda grass, with a feeding schedule for the whole year.", photos: 3 },
+  { id: "rooftop-terrace", title: "Rooftop Terrace Garden", type: "rooftop", place: "Karachi", size: "1,200 sq ft", text: "Weight-safe planters, drip irrigation and heat-tolerant plants for a usable green terrace.", photos: 3 },
+  { id: "family-garden", title: "Family Home Garden", type: "garden", place: "Karachi", size: "1 kanal", text: "Complete garden design with a seating area, flowering borders and shade trees.", photos: 4 },
+  { id: "office-greens", title: "Office Reception Greens", type: "office", place: "Karachi", size: "Reception and desks", text: "Low-light plants matched to the office, with monthly care visits.", photos: 2 },
+  { id: "fruit-corner", title: "Backyard Fruit Corner", type: "garden", place: "Karachi", size: "5 marla", text: "Guava, lemon and herbs planted for a small family kitchen garden.", photos: 3 },
+  { id: "winter-lawn", title: "Winter Lawn Renewal", type: "lawn", place: "Karachi", size: "1 kanal", text: "Over-seeding and feeding to keep the lawn green through winter.", photos: 2 },
+];
+
+function ProjImg({ p, n = 1 }) {
+  const [bad, setBad] = useState(false);
+  const map = { garden: "outdoor", lawn: "seeds", rooftop: "palms", office: "indoor" };
+  if (bad) return <div className="ph"><PhArt sub={map[p.type]} /><small>Photo coming soon</small></div>;
+  return <img src={`/images/projects/${p.id}-${n}.jpg`} alt={p.title} loading="lazy" onError={() => setBad(true)} />;
+}
+
+function Lightbox({ p, onClose }) {
+  const [i, setI] = useState(1);
+  const n = p.photos;
+  const next = () => setI((x) => (x % n) + 1);
+  const prev = () => setI((x) => ((x - 2 + n) % n) + 1);
+  useEffect(() => {
+    const k = (e) => { if (e.key === "Escape") onClose(); if (e.key === "ArrowRight") next(); if (e.key === "ArrowLeft") prev(); };
+    window.addEventListener("keydown", k);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", k); document.body.style.overflow = ""; };
+  });
+  return (
+    <div className="lb" onClick={onClose} role="dialog" aria-modal="true" aria-label={p.title}>
+      <div className="lbbox" onClick={(e) => e.stopPropagation()}>
+        <button className="lbx" onClick={onClose} aria-label="Close">✕</button>
+        <div className="lbimg">
+          <ProjImg key={i} p={p} n={i} />
+          {n > 1 && <><button className="lbn l" onClick={prev} aria-label="Previous photo">‹</button><button className="lbn r" onClick={next} aria-label="Next photo">›</button><span className="lbcount">{i} / {n}</span></>}
+        </div>
+        <div className="lbtext">
+          <small>{LAND[p.type][0]} · {p.place} · {p.size}</small>
+          <h3>{p.title}</h3>
+          <p>{p.text}</p>
+          <a className="btn sm" href={wa(`Hi Baghban Nursery, I like your project "${p.title}". I want something similar.`)} target="_blank" rel="noreferrer">Get a similar quote</a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Projects() {
+  const [f, setF] = useState("all");
+  const [open, setOpen] = useState(null);
+  const list = PROJECTS.filter((p) => f === "all" || p.type === f);
+  return (
+    <>
+      <PageHead title="Our Work" text="Real gardens, lawns and rooftops planted by our own team." crumbs={[["Home", "/"], ["Our Work"]]} />
+      <div className="wrap sec">
+        <div className="chips">
+          <button className={f === "all" ? "on" : ""} onClick={() => setF("all")}>All</button>
+          {Object.entries(LAND).map(([k, v]) => <button key={k} className={f === k ? "on" : ""} onClick={() => setF(k)}>{v[0]}</button>)}
+        </div>
+        <div className="pgrid">
+          {list.map((p) => (
+            <button key={p.id} className="proj" onClick={() => setOpen(p)}>
+              <div className="pimg"><ProjImg p={p} /></div>
+              <div className="pinfo"><small>{LAND[p.type][0]}</small><h3>{p.title}</h3><span>{p.place} · {p.size}</span></div>
+            </button>
+          ))}
+        </div>
+        <div className="cta">
+          <h2>Want a garden like this?</h2>
+          <p>Send us your area and size on WhatsApp and we will visit, measure and share a plan with a price.</p>
+          <Link className="btn" to="/landscaping">Get a free quote</Link>
+        </div>
+      </div>
+      {open && <Lightbox p={open} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
 function Landscaping() {
   const { sub } = useParams();
   const d = sub && LAND[sub];
@@ -431,6 +514,7 @@ function Landscaping() {
         {!d ? (
           <>
             <div className="grid4">{Object.entries(LAND).map(([k, v]) => <Link key={k} to={`/landscaping/${k}`} className="svc"><span>{v[1]}</span><h3>{v[0]}</h3><p>{v[2]}</p></Link>)}</div>
+            <p><Link className="btn ghost" to="/projects">See our work</Link></p>
             <h2>How it works</h2>
             <ol className="steps"><li>Send us your area and size on WhatsApp.</li><li>We visit, measure and share a plan with a price.</li><li>We plant, and you approve the result.</li></ol>
           </>
@@ -562,7 +646,7 @@ function Footer() {
     <footer className="footer"><div className="wrap fgrid">
       <div><div className="logo"><img src="/images/logo.png" alt="Baghban Nursery" /></div><p>Healthy plants and gardens, delivered across Pakistan.</p></div>
       {NAV.slice(0, 4).map((n) => <div key={n.path}><b>{n.label}</b>{n.kids.map(([l, s]) => <Link key={s} to={`${n.path}/${s}`}>{l}</Link>)}</div>)}
-      <div><b>Company</b><Link to="/about">About</Link><Link to="/contact">Contact</Link><Link to="/finder">Plant Finder</Link></div>
+      <div><b>Company</b><Link to="/projects">Our Work</Link><Link to="/about">About</Link><Link to="/contact">Contact</Link><Link to="/finder">Plant Finder</Link></div>
     </div><p className="copy">© {new Date().getFullYear()} Baghban Nursery</p></footer>
   );
 }
@@ -578,6 +662,7 @@ export default function App() {
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/finder" element={<Finder />} />
+          <Route path="/projects" element={<Projects />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/landscaping" element={<Landscaping />} />
           <Route path="/landscaping/:sub" element={<Landscaping />} />
